@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc-debug
+            cc: gcc
+            cxx: g++
+            preset: debug
+          - name: clang-debug
+            cc: clang
+            cxx: clang++
+            preset: debug
+          - name: clang-asan-ubsan
+            cc: clang
+            cxx: clang++
+            preset: asan-ubsan
+
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} -j2
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+      - name: Example smoke
+        if: matrix.preset == 'debug'
+        run: |
+          ./build/ump_c_api_example
+          ./build/ump_memory_pool_bench
